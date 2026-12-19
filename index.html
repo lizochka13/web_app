@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="WojakFace">
+    <link rel="apple-touch-icon" href="ic_top_cam.png">
+    <link rel="icon" type="image/png" href="ic_top_cam.png">
+    <title>WojakFace — Dreamcore Edition</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
+        body {
+            background: #4BB5FF;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            height: 100dvh;
+            width: 100vw;
+            overflow: hidden;
+            display: flex;
+            padding: 10px;
+        }
+        .camera-container {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            background: #0F1C32;
+            border-radius: 24px;
+            border: 3px solid rgba(255, 255, 255, 0.9);
+            box-shadow: 0 0 20px rgba(170, 238, 255, 0.8);
+            overflow: hidden;
+        }
+        video {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transform: scaleX(-1);
+        }
+        video.back-cam { transform: scaleX(1); }
+
+        #memeOverlay {
+            position: absolute;
+            width: 130px;
+            height: 130px;
+            object-fit: contain;
+            background: #000;
+            border: 2px solid #000;
+            display: none;
+            transition: left 0.08s linear, top 0.08s linear;
+            z-index: 5;
+        }
+
+        .top-header {
+            position: absolute;
+            top: 16px;
+            left: 14px;
+            right: 14px;
+            height: 64px;
+            background: linear-gradient(180deg, rgba(94, 200, 255, 0.75) 0%, rgba(36, 140, 230, 0.55) 50%, rgba(75, 181, 255, 0.7) 100%);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 2px solid rgba(255, 255, 255, 0.9);
+            border-radius: 18px;
+            display: flex;
+            align-items: center;
+            padding: 0 14px 0 64px;
+            z-index: 10;
+        }
+        .top-cam-icon {
+            position: absolute;
+            top: 4px;
+            left: 14px;
+            width: 62px;
+            height: 62px;
+            image-rendering: pixelated;
+            z-index: 15;
+        }
+        .header-text { flex: 1; color: #fff; }
+        .header-title { font-size: 18px; font-weight: 800; text-shadow: 0 1px 3px rgba(0,0,0,0.3); }
+        .header-mood { font-size: 12px; font-weight: 700; color: #E0F6FF; margin-top: 2px; }
+        .cloud-icon { width: 44px; height: 36px; object-fit: contain; image-rendering: pixelated; }
+
+        .bottom-controls {
+            position: absolute;
+            bottom: 20px;
+            left: 0;
+            right: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 14px;
+            z-index: 10;
+        }
+        .btn-pill {
+            background: linear-gradient(180deg, rgba(255,255,255,0.92) 0%, rgba(110,194,255,0.75) 50%, rgba(212,240,255,0.88) 100%);
+            border: 2px solid #fff;
+            border-radius: 20px;
+            padding: 10px 24px;
+            color: #063966;
+            font-size: 15px;
+            font-weight: 800;
+            box-shadow: 0 4px 12px rgba(10, 50, 100, 0.35);
+            cursor: pointer;
+        }
+        .btn-pill:active { transform: scale(0.96); }
+
+        .circle-row { display: flex; align-items: center; gap: 20px; }
+        .btn-circle {
+            width: 56px;
+            height: 56px;
+            border-radius: 50%;
+            background: linear-gradient(180deg, rgba(255,255,255,0.9) 0%, rgba(56,178,255,0.55) 50%, rgba(140,212,255,0.85) 100%);
+            border: 2px solid rgba(255,255,255,0.95);
+            box-shadow: 0 4px 12px rgba(10, 50, 100, 0.4);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+        }
+        .btn-circle.big { width: 68px; height: 68px; }
+        .btn-circle img { width: 28px; height: 28px; image-rendering: pixelated; pointer-events: none; }
+        .btn-circle.big img { width: 34px; height: 34px; }
+        .btn-circle:active { transform: scale(0.94); }
+
+        #loadingBadge {
+            position: absolute;
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(15, 28, 50, 0.88);
+            color: #fff;
+            padding: 16px 22px;
+            border-radius: 16px;
+            border: 2px solid #8CE4FF;
+            font-weight: bold;
+            text-align: center;
+            z-index: 20;
+        }
+    </style>
+</head>
+<body>
+    <div class="camera-container">
+        <video id="webcam" autoplay playsinline muted></video>
+        <img id="memeOverlay" src="" alt="wojak">
+
+        <img src="ic_top_cam.png" class="top-cam-icon" alt="">
+        <div class="top-header">
+            <div class="header-text">
+                <div class="header-title">✦ WojakFace</div>
+                <div class="header-mood" id="txtMood">ЗАГРУЗКА ИИ...</div>
+            </div>
+            <img src="claude.png" class="cloud-icon" alt="">
+        </div>
+
+        <div id="loadingBadge">⏳ Загружаю нейросети...<br><small>Подожди 3–5 секунд</small></div>
+
+        <div class="bottom-controls">
+            <button class="btn-pill" id="btnCalibrate">✦ Запомнить лицо</button>
+            <div class="circle-row">
+                <button class="btn-circle" id="btnFlip"><img src="bubble.png" alt="Камера"></button>
+                <button class="btn-circle big" id="btnSnap"><img src="icon_camera.png" alt="Скрин"></button>
+                <button class="btn-circle" id="btnPause"><img src="icon_pause.png" alt="Пауза"></button>
+            </div>
+        </div>
+    </div>
+
+    <script type="module" src="app.js"></script>
+</body>
+</html>
